@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet" />
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="app-sidebar" aria-label="Primary navigation">
+            <button aria-label="Close navigation" class="sidebar-close" data-close-sidebar type="button">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+
+            <div class="brand">
+                <div class="brand-top">
+                    <div class="brand-mark">TKA</div>
+                    <div>
+                        <h1 class="brand-title">{{ APP_NAME }}</h1>
+                        <p class="brand-subtitle">Women's Cricket Intelligence Suite</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="sidebar-group-title">Navigation</p>
+            <nav class="sidebar-links">
+                <a class="nav-link {% if active_page == 'overview' %}active{% endif %}" href="{{ url_for('overview') }}">
+                    <span class="material-symbols-outlined">dashboard</span>
+                    <span>Overview</span>
+                </a>
+                <a class="nav-link {% if active_page == 'matches' %}active{% endif %}" href="{{ url_for('matches_page') }}">
+                    <span class="material-symbols-outlined">sports_cricket</span>
+                    <span>Match Analysis</span>
+                </a>
+                <a class="nav-link {% if active_page == 'batters' %}active{% endif %}" href="{{ url_for('batters_page') }}">
+                    <span class="material-symbols-outlined">person</span>
+                    <span>Batter Performance</span>
+                </a>
+                <a class="nav-link {% if active_page == 'teams' %}active{% endif %}" href="{{ url_for('teams_page') }}">
+                    <span class="material-symbols-outlined">groups</span>
+                    <span>Team Insights</span>
+                </a>
+            </nav>
+
+            <p class="sidebar-group-title">Workspace</p>
+            <div class="sidebar-footer">
+                <a class="live-button" href="{{ url_for('live_match_center') }}">
+                    <span class="material-symbols-outlined">radio_button_checked</span>
+                    <span>Live Match Center</span>
+                </a>
+                <a class="nav-link {% if active_page == 'settings' %}active{% endif %}" href="{{ url_for('settings_page') }}">
+                    <span class="material-symbols-outlined">settings</span>
+                    <span>Settings</span>
+                </a>
+                <a class="nav-link {% if active_page == 'support' %}active{% endif %}" href="{{ url_for('support_page') }}">
+                    <span class="material-symbols-outlined">help</span>
+                    <span>Support</span>
+                </a>
+            </div>
+        </aside>
+
+        <div class="scrim" aria-hidden="true"></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <button aria-label="Open navigation" class="mobile-menu-button" data-open-sidebar type="button">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
+                    <div>
+                        <h1 class="topbar-title">{% block page_header %}Women's World Cup Intelligence{% endblock %}</h1>
+                        <p class="topbar-subtitle">{% block page_subheader %}Performance, match flow, and strategy in one command center.{% endblock %}</p>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    {% block topbar_search %}
+                    <label aria-label="Search dashboard" class="search-wrap">
+                        <span class="material-symbols-outlined">search</span>
+                        <input class="topbar-input" placeholder="Search this page" type="text" />
+                    </label>
+                    {% endblock %}
+
+                    <a class="icon-button" href="{{ url_for('matches_page') }}" title="Calendar">
+                        <span class="material-symbols-outlined">calendar_month</span>
+                    </a>
+                    <a class="icon-button" href="{{ url_for('overview') }}" title="Alerts">
+                        <span class="material-symbols-outlined">notifications</span>
+                    </a>
+                    <a class="icon-button" href="{{ url_for('support_page') }}" title="Help">
+                        <span class="material-symbols-outlined">help</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="page-content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <div class="chatbot-shell" data-chatbot>
+        <button aria-controls="chatbot-panel" aria-expanded="false" aria-label="Open cricket assistant" class="chatbot-toggle" data-chatbot-toggle type="button">
+            <span class="material-symbols-outlined">chat</span>
+        </button>
+
+        <section class="chatbot-panel" data-chatbot-panel hidden id="chatbot-panel">
+            <div class="chatbot-header">
+                <div>
+                    <h3>Cricket Assistant</h3>
+                    <p>Dataset-grounded answers only.</p>
+                </div>
+                <button aria-label="Close chat" class="chatbot-close" data-chatbot-close type="button">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <div class="chatbot-messages" data-chatbot-messages>
+                <div class="chatbot-row bot">
+                    <div class="chatbot-bubble">
+                        Ask anything about matches, teams, batters, and bowling from this dashboard dataset.
+                    </div>
+                </div>
+            </div>
+
+            <form class="chatbot-form" data-chatbot-form>
+                <input autocomplete="off" class="chatbot-input" data-chatbot-input maxlength="1200" placeholder="Ask a cricket question..." type="text" />
+                <button class="chatbot-send" data-chatbot-send type="submit">Send</button>
+            </form>
+        </section>
+    </div>
+
+    <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

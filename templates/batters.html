@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Batter Performance - {{ APP_NAME }}{% endblock %}
+{% block page_header %}Batter Performance{% endblock %}
+{% block page_subheader %}Ranking the tournament's most impactful batters by output, speed, and boundary pressure.{% endblock %}
+
+{% block topbar_search %}
+<label aria-label="Search batters" class="search-wrap" style="flex:1;max-width:350px;">
+    <span class="material-symbols-outlined">search</span>
+    <input class="topbar-input" data-filter-input data-filter-target="batters" id="batter-search" placeholder="Search batter or team" type="text" />
+</label>
+{% endblock %}
+
+{% block content %}
+<section class="hero" data-reveal style="--reveal-delay:0s;">
+    <span class="eyebrow">
+        <span class="material-symbols-outlined">monitoring</span>
+        Scoring Command Center
+    </span>
+    <h2>Evaluate batting output using total production, scoring pace, and boundary reliance.</h2>
+    <p>The leaderboard surfaces the top run-makers, while the side panels help identify who scores fastest and how aggressive the top segment really is.</p>
+</section>
+
+<section class="grid-3 batters-kpi-row">
+    <article class="card" data-reveal style="--reveal-delay:.06s;">
+        <p class="metric-label">Top Batters Listed</p>
+        <p class="metric-number">{{ data.total_batters }}</p>
+        <p class="metric-note">Focused leaderboard segment for immediate tactical review.</p>
+    </article>
+    <article class="card" data-reveal style="--reveal-delay:.11s;">
+        <p class="metric-label">Tournament Avg Runs/Ball</p>
+        <p class="metric-number">{{ data.tournament_avg_rpb }}</p>
+        <p class="metric-note">Baseline benchmark for expected scoring tempo.</p>
+    </article>
+    <article class="card" data-reveal style="--reveal-delay:.16s;">
+        <p class="metric-label">Aggressive Profiles</p>
+        <p class="metric-number">{{ data.aggressive_count }}</p>
+        <p class="metric-note">Batters above the 1.20 runs-per-ball threshold.</p>
+    </article>
+</section>
+
+<section class="grid-main">
+    <article class="card" data-reveal style="--reveal-delay:.22s;">
+        <div class="panel-head">
+            <div>
+                <h3 class="section-title">Tournament Leaderboard</h3>
+                <p class="section-subtitle">Ranked by total runs scored across the dataset.</p>
+            </div>
+            <a class="panel-link" href="{{ url_for('api_batters') }}">API JSON</a>
+        </div>
+
+        <div class="table-shell">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Batter</th>
+                        <th class="right">Innings</th>
+                        <th class="right">Runs</th>
+                        <th class="right">Strike Rate</th>
+                        <th class="right">Boundary %</th>
+                    </tr>
+                </thead>
+                <tbody>
+            {% for b in data.leaderboard %}
+            {% set boundary_share = (b.boundary_runs / b.runs * 100) if b.runs > 0 else 0 %}
+                    <tr data-filter-row="batters" data-search="{{ b.batter }} {{ b.team }} {{ b.runs }} {{ b.strike_rate }}">
+                        <td>
+                            <strong>{{ b.batter }}</strong>
+                            <div style="color:var(--text-muted);font-size:.73rem;">{{ b.team }}</div>
+                        </td>
+                        <td class="right">{{ b.innings }}</td>
+                        <td class="right"><strong>{{ b.runs }}</strong></td>
+                        <td class="right">{{ '%.1f'|format(b.strike_rate) }}</td>
+                        <td class="right">{{ '%.1f'|format(boundary_share) }}%</td>
+                    </tr>
+            {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <aside class="stack-list" data-reveal style="--reveal-delay:.28s;">
+        <article class="card">
+            <div class="panel-head">
+                <div>
+                    <h3 class="section-title">Scoring Intensity</h3>
+                    <p class="section-subtitle">Top batter by runs per ball faced.</p>
+                </div>
+            </div>
+            {% if data.top_intensity %}
+            <p class="metric-number" style="font-size:1.4rem;">{{ data.top_intensity.batter }}</p>
+            <p class="metric-note">{{ data.top_intensity.team }} | {{ data.top_intensity.rpb }} runs per ball</p>
+            {% endif %}
+        </article>
+
+        <article class="card">
+            <div class="panel-head">
+                <div>
+                    <h3 class="section-title">Player Distribution</h3>
+                    <p class="section-subtitle">How top batters cluster by scoring style.</p>
+                </div>
+            </div>
+            <div class="stat-list">
+                <div class="stat-row">
+                    <span>Aggressive (RPB > 1.2)</span>
+                    <span>{{ data.aggressive_count }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Balanced (0.8 to 1.2)</span>
+                    <span>{{ data.balanced_count }}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Tournament Avg RPB</span>
+                    <span>{{ data.tournament_avg_rpb }}</span>
+                </div>
+            </div>
+        </article>
+    </aside>
+</section>
+{% endblock %}

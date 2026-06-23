@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Match Analysis - {{ APP_NAME }}{% endblock %}
+{% block page_header %}Match Analysis{% endblock %}
+{% block page_subheader %}Explore fixture outcomes by city and team with instant filtering and venue-level context.{% endblock %}
+
+{% block topbar_search %}
+<label aria-label="Search matches" class="search-wrap" style="flex:1;max-width:350px;">
+    <span class="material-symbols-outlined">search</span>
+    <input class="topbar-input" data-filter-input data-filter-target="matches" id="match-search" placeholder="Search matches, teams, venue" type="text" />
+</label>
+{% endblock %}
+
+{% block content %}
+<section class="hero" data-reveal style="--reveal-delay:0s;">
+    <span class="eyebrow">
+        <span class="material-symbols-outlined">stadium</span>
+        Fixtures And Venues
+    </span>
+    <h2>Break down every completed fixture by place, teams involved, and winner in one sortable workspace.</h2>
+    <p>Use the city and team selectors for precise segmentation, then use the top search box for quick in-table discovery.</p>
+</section>
+
+<form method="get" action="{{ url_for('matches_page') }}" class="inline-form" data-reveal style="--reveal-delay:.08s;">
+    <select name="city" class="select">
+        <option {% if selected_city == 'All Cities' %}selected{% endif %}>All Cities</option>
+        {% for city in data.all_cities %}
+        <option {% if selected_city == city %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+    </select>
+    <select name="team" class="select">
+        <option {% if selected_team == 'All Teams' %}selected{% endif %}>All Teams</option>
+        {% for team in data.all_teams %}
+        <option {% if selected_team == team %}selected{% endif %}>{{ team }}</option>
+        {% endfor %}
+    </select>
+    <button class="button" type="submit">Apply Filters</button>
+    <a class="link-button" href="{{ url_for('matches_page') }}">Reset</a>
+</form>
+
+<section class="grid-main">
+    <article class="card" data-reveal style="--reveal-delay:.14s;">
+        <div class="panel-head">
+            <div>
+                <h3 class="section-title">Match History</h3>
+                <p class="section-subtitle">Comprehensive record of all fixtures matching your filters.</p>
+            </div>
+            <span class="tag strong">{{ data.match_history|length }} matches</span>
+        </div>
+
+        <div class="table-shell">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Match ID</th>
+                        <th>Date</th>
+                        <th>Teams</th>
+                        <th>Venue</th>
+                        <th class="right">Winner</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in data.match_history %}
+                    <tr data-filter-row="matches" data-search="{{ m.display_id }} {{ m.date }} {{ m.team1 }} {{ m.team2 }} {{ m.venue }} {{ m.city }} {{ m.winner }}">
+                        <td><span class="rank-pill">{{ m.display_id }}</span></td>
+                        <td>{{ m.date }}</td>
+                        <td><strong>{{ m.team1 }}</strong> vs <strong>{{ m.team2 }}</strong></td>
+                        <td>{{ m.venue }}, {{ m.city }}</td>
+                        <td class="right"><span class="tag strong">{{ m.winner or 'No result' }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not data.match_history %}
+        <p class="empty-note" style="margin-top:0.9rem;">No matches found for the selected city and team combination.</p>
+        {% endif %}
+    </article>
+
+    <aside class="stack-list" data-reveal style="--reveal-delay:.2s;">
+        <article class="card">
+            <div class="panel-head">
+                <div>
+                    <h3 class="section-title">Top Match Cities</h3>
+                    <p class="section-subtitle">Where the tournament was most active.</p>
+                </div>
+            </div>
+            <div class="progress-list">
+                {% for city, count in data.venue_volume %}
+                <div class="progress-item">
+                    <div class="row">
+                        <span>{{ city }}</span>
+                        <span>{{ count }} matches</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width: {{ (count / data.max_volume * 100)|round(1) }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="panel-head">
+                <div>
+                    <h3 class="section-title">Highest Scoring Venue</h3>
+                    <p class="section-subtitle">Best run environment by tournament average.</p>
+                </div>
+            </div>
+            <p class="metric-number" style="font-size:1.35rem;">{{ data.best_venue or 'N/A' }}</p>
+            <p class="metric-note">{{ data.best_city or 'Unknown city' }}</p>
+            <div class="stat-list" style="margin-top:0.8rem;">
+                <div class="stat-row">
+                    <span>Average runs per match</span>
+                    <span>{{ data.best_avg }}</span>
+                </div>
+            </div>
+        </article>
+    </aside>
+</section>
+{% endblock %}

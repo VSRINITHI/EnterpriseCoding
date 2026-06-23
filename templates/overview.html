@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+<!--Updates the title and meta description for the tournament overview page-->
+{% block title %}Tournament Overview - {{ APP_NAME }}{% endblock %}
+{% block page_header %}Tournament Overview{% endblock %}
+{% block page_subheader %}A complete pulse check of the tournament: outcomes, scoring rhythm, and dominant teams.{% endblock %}
+
+{% block content %}
+<section class="hero" data-reveal style="--reveal-delay:0s;">
+    <span class="eyebrow">
+        <span class="material-symbols-outlined">trophy</span>
+        Tournament Snapshot
+    </span>
+    <h2>Track how momentum shifted through the Women's World Cup from first ball to final result.</h2>
+    <p>Every panel below is generated directly from your transformed match and innings data so analysts can move from summary metrics into tactical insights without leaving this dashboard.</p>
+    <div class="hero-meta">
+        <span class="hero-chip">{{ data.team_count }} participating teams</span>
+        <span class="hero-chip">{{ data.venue_count }} venues</span>
+        <span class="hero-chip">{{ data.city_count }} host cities</span>
+    </div>
+</section>
+
+<section class="grid-4">
+    <article class="card" data-reveal style="--reveal-delay:.05s;">
+        <p class="metric-label">Total Matches</p>
+        <p class="metric-number">{{ data.total_matches }}</p>
+        <p class="metric-note">Completed fixtures across all stages.</p>
+    </article>
+    <article class="card" data-reveal style="--reveal-delay:.1s;">
+        <p class="metric-label">Total Runs</p>
+        <p class="metric-number">{{ '{:,}'.format(data.total_runs) }}</p>
+        <p class="metric-note"><strong>Scoring depth:</strong> strong batting contribution tournament-wide.</p>
+    </article>
+    <article class="card" data-reveal style="--reveal-delay:.15s;">
+        <p class="metric-label">Teams</p>
+        <p class="metric-number">{{ data.team_count }}</p>
+        <p class="metric-note">
+            {% for team in data.teams[:4] %}
+            <span class="tag">{{ team|team_abbr }}</span>
+            {% endfor %}
+        </p>
+    </article>
+    <article class="card" data-reveal style="--reveal-delay:.2s;">
+        <p class="metric-label">Host Footprint</p>
+        <p class="metric-number">{{ data.venue_count }} / {{ data.city_count }}</p>
+        <p class="metric-note">Top city: <strong>{{ data.top_city[0] or 'N/A' }}</strong></p>
+    </article>
+</section>
+
+<section class="grid-main">
+    <article class="card" data-reveal style="--reveal-delay:.25s;">
+        <div class="panel-head">
+            <div>
+                <h3 class="section-title">Winning Momentum</h3>
+                <p class="section-subtitle">Most successful teams by number of wins.</p>
+            </div>
+            <a class="panel-link" href="{{ url_for('teams_page') }}">View Team Insights</a>
+        </div>
+        <div class="progress-list">
+            {% for team, wins in data.top_winners %}
+            <div class="progress-item">
+                <div class="row">
+                    <span>{{ team }}</span>
+                    <span>{{ wins }} wins</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: {{ (wins / data.max_wins * 100)|round(1) }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="card" data-reveal style="--reveal-delay:.3s;">
+        <div class="panel-head">
+            <div>
+                <h3 class="section-title">Recent Results</h3>
+                <p class="section-subtitle">Latest fixtures in reverse chronology.</p>
+            </div>
+        </div>
+        <div class="stack-list">
+            {% for m in data.recent_results %}
+            <div class="result-item">
+                <p class="result-meta">{{ m.date }} | {{ m.stage }}</p>
+                <p class="result-fixture">{{ m.team1 }} vs {{ m.team2 }}</p>
+                <p class="result-summary">{{ m.result_text }}</p>
+                <p class="result-location">{{ m.venue }}, {{ m.city }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="card timeline-shell" data-reveal style="--reveal-delay:.35s;">
+    <div class="panel-head">
+        <div>
+            <h3 class="section-title">Runs Per Match Timeline</h3>
+            <p class="section-subtitle">Scoring trajectory across the tournament calendar.</p>
+        </div>
+    </div>
+
+    {% set timeline = data.runs_per_match %}
+    {% if timeline %}
+    <div class="timeline-wrap">
+                <div class="timeline-chart-shell">
+                        <canvas aria-label="Runs per match timeline chart" id="runsTimelineChart"></canvas>
+                </div>
+                <div class="timeline-meta">
+                        <span class="timeline-chip">{{ timeline|length }} matches plotted</span>
+                        <span class="timeline-chip">Hover points for fixture details</span>
+        </div>
+    </div>
+    {% else %}
+    <p class="empty-note">No match timeline data is available in the current dataset.</p>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const points = {{ data.runs_per_match|tojson }};
+        const canvas = document.getElementById("runsTimelineChart");
+        if (!canvas || !Array.isArray(points) || !points.length || typeof Chart === "undefined") {
+            return;
+        }
+
+        function parseDate(value) {
+            const dt = new Date(value);
+            return Number.isNaN(dt.getTime()) ? new Date(0) : dt;
+        }
+
+        const sorted = points
+            .slice()
+            .sort((a, b) => parseDate(a.date) - parseDate(b.date))
+            .map((row) => ({
+                ...row,
+                label: row.date,
+                value: Number(row.total_runs || 0)
+            }));
+
+        const chart = new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: sorted.map((row) => row.label),
+                datasets: [
+                    {
+                        label: "Runs per Match",
+                        data: sorted.map((row) => row.value),
+                        borderColor: "#0f766e",
+                        backgroundColor: "rgba(15, 118, 110, 0.2)",
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        pointHoverRadius: 4,
+                        pointBackgroundColor: "#0a4e49",
+                        pointBorderWidth: 0,
+                        fill: true,
+                        tension: 0.28
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "nearest",
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: "#102438",
+                        titleColor: "#eef6fb",
+                        bodyColor: "#d7e6f2",
+                        callbacks: {
+                            title: function (items) {
+                                const row = sorted[items[0].dataIndex];
+                                return row.date;
+                            },
+                            label: function (context) {
+                                const row = sorted[context.dataIndex];
+                                return `${row.team1} vs ${row.team2} | ${row.value} runs`;
+                            },
+                            afterLabel: function (context) {
+                                const row = sorted[context.dataIndex];
+                                return row.event_stage ? `Stage: ${row.event_stage}` : "";
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: "#5c6c78",
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 8
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: "rgba(92, 108, 120, 0.14)"
+                        },
+                        ticks: {
+                            color: "#5c6c78"
+                        }
+                    }
+                }
+            }
+        });
+
+        window.addEventListener("resize", function () {
+            chart.resize();
+        });
+    })();
+</script>
+{% endblock %}
